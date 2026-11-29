@@ -641,12 +641,15 @@ keys = { };
         var _sweepBottom = max(_bottom, bbox_bottom);
 
         // Varre o trecho horizontal e depois o vertical, na ordem usada pelo movimento.
-        with (oEnemy) {
-            var _hitX = bbox_left <= _sweepRight && bbox_right >= _sweepLeft
-                && bbox_top <= _bottom && bbox_bottom >= _top;
-            var _hitY = bbox_left <= _right && bbox_right >= _left
-                && bbox_top <= _sweepBottom && bbox_bottom >= _sweepTop;
-            if (_hitX || _hitY) receive_dash(_dash);
+        var _targets = [oEnemy, oBoss];
+        for (var _i = 0; _i < array_length(_targets); _i++) {
+            with (_targets[_i]) {
+                var _hitX = bbox_left <= _sweepRight && bbox_right >= _sweepLeft
+                    && bbox_top <= _bottom && bbox_bottom >= _top;
+                var _hitY = bbox_left <= _right && bbox_right >= _left
+                    && bbox_top <= _sweepBottom && bbox_bottom >= _sweepTop;
+                if (_hitX || _hitY) receive_dash(_dash);
+            }
         }
     }
 

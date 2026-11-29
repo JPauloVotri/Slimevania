@@ -44,6 +44,12 @@ function finish_respawn() {
     with (oEnemy) {
         if (enemyState != ENEMY_STATE.DEAD) health = MAX_LIFE;
     }
+    with (oBoss) {
+        if (!isDying) {
+            actorManager.healActor(hits);
+            lastPlayerDash = -1;
+        }
+    }
     with (oCamera) {
         clear_death_surface();
         snap_to_player();
