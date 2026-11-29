@@ -1,8 +1,7 @@
 {
   "$GMObject":"",
   "%Name":"oProjectileBoss",
-  "eventList":[
-  ],
+  "eventList":[],
   "managed":true,
   "name":"oProjectileBoss",
   "overriddenProperties":[],
@@ -36,8 +35,8 @@
     "path":"sprites/sProjectileBoss/sProjectileBoss.yy",
   },
   "spriteMaskId":{
-    "name":"sProjectileBoss",
-    "path":"sprites/sProjectileBoss/sProjectileBoss.yy",
+    "name":"sProjectile",
+    "path":"sprites/sProjectile/sProjectile.yy",
   },
   "visible":true,
 }

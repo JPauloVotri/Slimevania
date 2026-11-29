@@ -12,7 +12,8 @@ respawnY = y;
 isDying = false;
 actorManager = new ActorManager(self, {
     can_take_damage: function(_player) {
-        return !_player.isDying && _player.stateMachine.state.name != PLAYER_STATES.DASHING;
+        return !_player.isDying && is_undefined(oGame.powerupNotice)
+            && _player.stateMachine.state.name != PLAYER_STATES.DASHING;
     },
     on_death: function(_player) {
         _player.begin_death();
@@ -98,10 +99,9 @@ keys = { };
     shotsPerSizeLevel = 2;
     shotsOnLevel = 0;
 
-    /// Retorna se o jogador ainda pode atirar.
-    /// @returns {Bool} True se o tamanho está acima do mínimo.
+    /// O tiro exige a pistola e massa suficiente.
     can_shoot = function() {
-        return sizeLevel < MIN_SIZE_LEVEL;
+        return array_contains(powersList, "powerGun") && sizeLevel < MIN_SIZE_LEVEL;
     }
 
     /// Troca o tamanho e aplica o sprite correspondente à animação atual.
@@ -111,10 +111,43 @@ keys = { };
         _level = clamp(_level, 0, MIN_SIZE_LEVEL);
         if (_level == sizeLevel) return true;
 
+        var _previousSprite = sprite_index;
         sprite_index = ANIM_SPRITES[$ animName][_level];
+        if (_level < sizeLevel && (place_meeting(x, y, oBlock) || check_room_limits_collision(0, 0))) {
+            var _offset = find_growth_offset(_previousSprite);
+            if (_offset == 0) {
+                sprite_index = _previousSprite;
+                return false;
+            }
+            x += _offset;
+            if (velocity.x * _offset < 0) collide_x();
+        }
         sizeLevel = _level;
         shotsOnLevel = 0;
         return true;
+    }
+
+    /// Procura a saída lateral mais próxima sem atravessar um sólido com a máscara anterior.
+    function find_growth_offset(_previousSprite) {
+        var _largerSprite = sprite_index;
+        var _maxDistance = bbox_right - bbox_left + 1;
+        var _canMoveLeft = true;
+        var _canMoveRight = true;
+        for (var _distance = 1; _distance <= _maxDistance; _distance++) {
+            sprite_index = _previousSprite;
+            _canMoveLeft = _canMoveLeft && !place_meeting(x - _distance, y, oBlock)
+                && !check_room_limits_collision(-_distance, 0);
+            _canMoveRight = _canMoveRight && !place_meeting(x + _distance, y, oBlock)
+                && !check_room_limits_collision(_distance, 0);
+            sprite_index = _largerSprite;
+
+            if (_canMoveLeft && !place_meeting(x - _distance, y, oBlock)
+                    && !check_room_limits_collision(-_distance, 0)) return -_distance;
+            if (_canMoveRight && !place_meeting(x + _distance, y, oBlock)
+                    && !check_room_limits_collision(_distance, 0)) return _distance;
+            if (!_canMoveLeft && !_canMoveRight) break;
+        }
+        return 0;
     }
 
     /// Perde um nível de massa ao atirar.
@@ -145,10 +178,6 @@ keys = { };
         return set_size_level(sizeLevel - clamp(_levels, 1, sizeLevel));
     }
 
-    /// Restaura o tamanho cheio.
-    reset_size = function() {
-        return set_size_level(0);
-    }
 #endregion
 
 #region Máquina de estados
@@ -583,7 +612,7 @@ keys = { };
 #endregion
 
 #region Funções do player
-	/// Regenera vida enquanto o jogador estiver dentro da água.
+	/// Regenera vida e recupera um nível de massa na água normal.
 	function handle_water_regen() {
 	    if (!place_meeting(x, y, oWater)) {
 	        waterHealTimer = 0;
@@ -595,6 +624,7 @@ keys = { };
 	    if (waterHealTimer >= WATER_HEAL_INTERVAL) {
 	        waterHealTimer = 0;
 	        actorManager.healActor(1);
+	        grow();
 	    }
 	}
 
@@ -658,14 +688,21 @@ keys = { };
         /// @type {Id.Instance.oPowerUp}
         var _powerUp = instance_place(x, y, oPowerUp);
 
-        if (!_powerUp) return;
+        if (!_powerUp) return false;
 
         if (!array_contains(powersList, _powerUp.name)) {
             array_push(powersList, _powerUp.name);
-            activePower = _powerUp.name;
+            if (_powerUp.activateOnPickup) activePower = _powerUp.name;
         }
 
+        var _notice = {
+            title: _powerUp.pickupTitle,
+            description: _powerUp.pickupDescription,
+            preview: _powerUp.pickupPreview
+        };
         oGame.roomManager.destroy_instance_and_persist(_powerUp);
+        oGame.show_powerup_notice(_notice);
+        return true;
     }
 
     /// Procura um ponto onde o jogador cabe em cima da borda.

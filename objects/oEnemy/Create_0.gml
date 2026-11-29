@@ -19,6 +19,7 @@ DODGE_DURATION = .35;
 
 MAX_LIFE = 10;
 health = MAX_LIFE;
+dropsPowerGun = false;
 lastDash = -1;
 enemyState = ENEMY_STATE.IDLE;
 target = noone;
@@ -55,6 +56,7 @@ function receive_damage(_damage) {
 
     // A sala recria a instância na posição inicial, mesmo que ela tenha se movido.
     oGame.roomManager.register_destroyed_instance(room, object_index, xstart, ystart);
+    if (dropsPowerGun) oGame.roomManager.drop_power_gun(x, y);
     enemyState = ENEMY_STATE.DEAD;
     shotFrame = -1;
     velocity.rewrite(0, 0);

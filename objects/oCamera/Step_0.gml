@@ -1,4 +1,4 @@
-if (oGame.deathPlayer != noone) exit;
+if (oGame.deathPlayer != noone || !is_undefined(oGame.powerupNotice)) exit;
 
 var _followedSpeed = new Vector2(0, 0);
 

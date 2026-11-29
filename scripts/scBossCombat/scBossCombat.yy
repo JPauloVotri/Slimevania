@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scBossCombat",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scBossCombat",
+  "parent":{
+    "name":"Scripts",
+    "path":"folders/Scripts.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

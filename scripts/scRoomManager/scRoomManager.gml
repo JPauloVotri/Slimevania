@@ -1,6 +1,7 @@
 /// Gerencia a navegação entre salas.
 function RoomManager() constructor {
     destroyedInstances = {};
+    powerGunDrop = undefined;
     map = new Map();
     hiddenRooms = [
         room_0_1,
@@ -96,6 +97,12 @@ function RoomManager() constructor {
     destroy_instance_and_persist = function(_instance) {
         var _roomName = room_get_name(room);
 
+        if (_instance.object_index == oPowerGun && !is_undefined(powerGunDrop)
+                && powerGunDrop.roomId == room && powerGunDrop.x == _instance.x
+                && powerGunDrop.y == _instance.y) {
+            powerGunDrop = undefined;
+        }
+
         if (!variable_struct_exists(destroyedInstances, _roomName)) {
             destroyedInstances[$ _roomName] = [];
         }
@@ -108,11 +115,21 @@ function RoomManager() constructor {
         instance_destroy(_instance, false);
     }
 
+    /// Guarda o local da recompensa caso o jogador saia antes de coletá-la.
+    drop_power_gun = function(_x, _y) {
+        powerGunDrop = { roomId: room, x: _x, y: _y };
+        instance_create_layer(_x, _y, "Game", oPowerGun);
+    }
+
     /// Restaura o estado da sala atual, destruindo instâncias já destruídas.
     restore_room = function() {
         var _roomName = room_get_name(room);
 
         map.set_room_tile_visited(get_current_room_position());
+
+        if (!is_undefined(powerGunDrop) && powerGunDrop.roomId == room) {
+            instance_create_layer(powerGunDrop.x, powerGunDrop.y, "Game", oPowerGun);
+        }
 
         if (!variable_struct_exists(destroyedInstances, _roomName)) {
             return;

@@ -1,2 +1,2 @@
 if (hasImpacted || object_index != oProjectile) exit;
-if (other.receive_damage(4)) on_collision(other);
+if (other.projectileGuardActive || other.receive_damage(4, BOSS_ATTACK.SHOT)) on_collision(other);

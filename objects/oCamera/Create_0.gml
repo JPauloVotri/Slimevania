@@ -1,5 +1,6 @@
 viewSurface = -1;
 deathSurface = -1;
+powerupSurface = -1;
 if (instance_number(oCamera) > 1) {
     instance_destroy();
     exit;

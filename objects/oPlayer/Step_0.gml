@@ -14,7 +14,6 @@ if (isDying) exit;
     keys.shoot = _keys.pad2.check_pressed();
     keys.aimDiagUp = _keys.shoulderRight.check();
     keys.aimDiagDown = _keys.shoulderLeft.check();
-    keys.resetSize = _keys.pad4.check_pressed();
 #endregion
 
 if (in_cutscene()) {
@@ -27,7 +26,6 @@ if (in_cutscene()) {
     keys.jumpRelease = 0;
     keys.usePower = 0;
     keys.shoot = 0;
-    keys.resetSize = 0;
 }
 
 // TODO: Encontrar um lugar melhor para isso
@@ -45,7 +43,7 @@ if (recharge > 0) {
         recharge = 0;
     }
 }
-handle_power_up_pickup();
+if (handle_power_up_pickup()) exit;
 
 #region Máquina de estados e movimento
     stateMachine.update();
@@ -59,6 +57,8 @@ handle_power_up_pickup();
         hit_enemies_with_dash(_startX, _startY);
     }
 #endregion
+
+if (handle_power_up_pickup()) exit;
 
 var _aimDir = new Vector2(0, 0);
 
@@ -76,9 +76,4 @@ if (keys.shoot && shotFrame < 0 && _aimDir.magnitude() > 0 && can_shoot()) {
     shotFrame = 0;
     shotDirection = _aimDir;
     shotFacing = facing;
-}
-
-// TODO: remover — reset temporário para teste
-if (keys.resetSize) {
-    reset_size();
 }

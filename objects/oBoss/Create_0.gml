@@ -1,124 +1,142 @@
 event_inherited();
 
-MOVE_SPEED = 2;
-JUMP_SPEED = 4;
+MOVE_SPEED = 2.3;
+JUMP_SPEED = 5.3;
 GRAVITY = .15;
 MAX_FALL_SPEED = 4;
 DASH_SPEED = 7;
-DASH_DURATION = .2;
-DASH_COOLDOWN = 1.5;
-SHOT_COOLDOWN = .7;
+DASH_DAMAGE = 2;
+DASH_DURATION = .12;
+DASH_GUARD = .08;
+DASH_COOLDOWN = 2.5;
+DODGE_COOLDOWN = 1.4;
+SHOT_WINDUP = .30;
+SHOT_COOLDOWN = 1.2;
 SHOT_RELEASE_FRAME = 4;
+DEFENSE_RECOVERY = .15;
 
-facing = 1;
-isDashing = false;
-isDying = false;
-dashSteps = 0;
-dashCooldown = 0;
-dashHit = false;
-lastPlayerDash = -1;
-shotFrame = -1;
-shotFacing = 1;
-shotCooldown = 0;
 automaticCommands = true;
 commands = {};
-
+debugBoss = false;
 actorManager = new ActorManager(self, {
     max_life: 40,
     initial_life: 40,
-    can_take_damage: function(_boss) {
-        return !_boss.isDashing && !_boss.isDying;
-    },
-    on_death: function(_boss) {
-        _boss.begin_death();
-    }
+    can_take_damage: function(_boss) { return !_boss.isDying; },
+    on_death: function(_boss) { _boss.begin_death(); }
 });
 
-/// Left e right são contínuos. Jump, fall, dash e shoot são consumidos no Step.
+function reset_encounter() {
+    actorManager.healActor(hits);
+    x = xstart;
+    y = ystart;
+    velocity.rewrite(0, 0);
+    velocityReminder.rewrite(0, 0);
+    facing = 1;
+    image_xscale = 1;
+    image_blend = c_white;
+    sprite_index = sIdleBoss;
+    image_index = 0;
+    image_speed = 1;
+    isDying = false;
+    bossPosture = BOSS_POSTURE.DORMANT;
+    bossAction = BOSS_ACTION.IDLE_BRIEF;
+    expectedAttack = BOSS_ATTACK.NONE;
+    target = noone;
+    observations = undefined;
+    history = [];
+    historyIndex = 0;
+    historyTime = 0;
+    lastObservedDash = -1;
+    lastPlayerDash = -1;
+    timeSinceDash = 10;
+    timeSinceShot = 10;
+    sawShotWindup = false;
+    dashConfidence = 0;
+    shotConfidence = 0;
+    focusElapsed = 0;
+    focusBreakTime = 0;
+    evidenceTime = 0;
+    evidenceAttack = BOSS_ATTACK.NONE;
+    focusCooldown = 0;
+    contradictionTime = 0;
+    focusConfirmed = false;
+    pendingThreat = undefined;
+    reactionTime = 0;
+    handledDash = -1;
+    handledProjectiles = [];
+    shotCooldown = .4;
+    shotTime = 0;
+    shotDirection = undefined;
+    shotRecoveryFrame = -1;
+    dashCooldown = 0;
+    dodgeCooldown = 0;
+    dashTime = 0;
+    dashHitPlayer = false;
+    guardTime = 0;
+    projectileGuardActive = false;
+    defenseTime = 0;
+    recoveryTime = 0;
+    staggerTime = 0;
+    staggerCooldown = 0;
+    flashTime = 0;
+    movementPlan = undefined;
+    navigationDelay = 0;
+    patrolDirection = 1;
+    routeDirection = 0;
+    platformId = noone;
+    stuckTime = 0;
+    with (oProjectileBoss) instance_destroy();
+}
+
 function set_commands(_commands) {
     automaticCommands = false;
-    commands = {
-        left: _commands[$ "left"] ?? false,
-        right: _commands[$ "right"] ?? false,
-        jump: _commands[$ "jump"] ?? false,
-        fall: _commands[$ "fall"] ?? false,
-        dash: _commands[$ "dash"] ?? false,
-        shoot: _commands[$ "shoot"] ?? false
-    };
+    commands = _commands;
 }
 
-function choose_commands() {
-    var _player = instance_find(oPlayer, 0);
-    if (_player == noone || _player.isDying || _player.in_cutscene()) return {};
-
-    var _dx = _player.x - x;
-    var _dy = _player.y - y;
-    var _distance = abs(_dx);
-    var _sameHeight = abs(_dy) < 16;
-    var _clear = _sameHeight
-        && collision_line(x, y + 10, _player.x, _player.y + 10, oBlock, true, false) == noone;
-    var _dash = _clear && _distance >= 20 && _distance <= 76 && dashCooldown <= 0;
-    var _approach = _distance > 96 || (_distance > 8 && !_clear) || _dash;
-    return {
-        left: _approach && _dx < 0,
-        right: _approach && _dx > 0,
-        jump: _dy <= -16 || (_approach && place_meeting(x + sign(_dx), y, oBlock)),
-        fall: _dy >= 16,
-        dash: _dash,
-        shoot: _clear && _distance <= 160
-    };
-}
-
-function receive_damage(_damage) {
+function receive_damage(_damage, _source = BOSS_ATTACK.SHOT) {
+    if (isDying || (_source == BOSS_ATTACK.SHOT && projectileGuardActive)) return false;
     var _health = actorManager.getHealth();
     actorManager.hit(_damage);
-    return actorManager.getHealth() < _health;
+    if (actorManager.getHealth() >= _health) return false;
+    if (!isDying) {
+        flashTime = .16;
+        if (staggerCooldown <= 0) {
+            staggerCooldown = .45;
+            staggerTime = .18;
+            bossPosture = BOSS_POSTURE.STAGGERED;
+            bossAction = BOSS_ACTION.HURT;
+            focusCooldown = .5;
+            boss_cancel_actions();
+        }
+    }
+    return true;
 }
 
 function receive_dash(_dash) {
     if (lastPlayerDash == _dash) return;
     lastPlayerDash = _dash;
-    receive_damage(2);
+    receive_damage(2, BOSS_ATTACK.DASH);
 }
 
 function begin_death() {
     isDying = true;
-    shotFrame = -1;
+    bossPosture = BOSS_POSTURE.DEAD;
+    bossAction = BOSS_ACTION.DIE;
+    boss_cancel_actions();
     velocity.rewrite(0, 0);
     velocityReminder.rewrite(0, 0);
-    if (instance_exists(oGame)) {
-        oGame.roomManager.register_destroyed_instance(room, object_index, xstart, ystart);
-    }
+    with (oProjectileBoss) instance_destroy();
+    oGame.roomManager.register_destroyed_instance(room, object_index, xstart, ystart);
+    audio_play_sound(sndBossDefeated, 0, false);
+    image_blend = c_white;
     sprite_index = sDyingBoss;
     image_index = 0;
     image_speed = 1;
 }
 
-function update_shot(_dt) {
-    var _previousFrame = shotFrame;
-    shotFrame += sprite_get_speed(sShootingBoss) * _dt;
-    if (_previousFrame < SHOT_RELEASE_FRAME && shotFrame >= SHOT_RELEASE_FRAME) {
-        var _direction = new Vector2(shotFacing, 0);
-        with (instance_create_depth(x + 4 * shotFacing, y + 10, depth - 1, oProjectileBoss)) {
-            launch(_direction);
-        }
-    }
-    if (shotFrame >= sprite_get_number(sShootingBoss)) shotFrame = -1;
-}
+check_room_limits_collision = function(_dx, _dy) {
+    return bbox_left + _dx < 0 || bbox_right + _dx >= room_width
+        || bbox_top + _dy < 0 || bbox_bottom + _dy >= room_height;
+};
 
-function move_dash() {
-    var _left = bbox_left;
-    var _right = bbox_right;
-    velocity.rewrite(facing * DASH_SPEED, 0);
-    move(velocity);
-    dashSteps--;
-    if (velocity.x == 0) dashSteps = 0;
-
-    if (dashHit) return;
-    var _player = collision_rectangle(min(_left, bbox_left), bbox_top,
-        max(_right, bbox_right), bbox_bottom, oPlayer, false, false);
-    if (_player != noone) {
-        dashHit = true;
-        _player.actorManager.hit(2);
-    }
-}
+reset_encounter();

@@ -15,6 +15,8 @@ miniMapDraw = new MapDraw(roomManager.map, _minimapPosition, 5, 5);
 menuMapDraw = new MapDraw(roomManager.map, _menuMapPosition, _menuMapSize.x, _menuMapSize.y);
 menuMapCenter = new Vector2(0, 0);
 isPaused = false;
+powerupNotice = undefined;
+powerupNoticeReadyAt = 0;
 pauseBackground = noone;
 deathPlayer = noone;
 deathFrozen = false;
@@ -45,10 +47,7 @@ function finish_respawn() {
         if (enemyState != ENEMY_STATE.DEAD) health = MAX_LIFE;
     }
     with (oBoss) {
-        if (!isDying) {
-            actorManager.healActor(hits);
-            lastPlayerDash = -1;
-        }
+        if (!isDying) reset_encounter();
     }
     with (oCamera) {
         clear_death_surface();
@@ -101,10 +100,6 @@ function finish_respawn() {
         pad3: inputManager.create_input()
             .add_keyboard_key(vk_shift)
             .add_gamepad_button(gp_face3),
-
-        pad4: inputManager.create_input()
-            .add_keyboard_key(ord("R"))
-            .add_gamepad_button(gp_face4),
 
         shoulderRight: inputManager.create_input()
             .add_keyboard_key(ord("E"))
@@ -191,6 +186,31 @@ function toggle_pause_game() {
         instance_activate_all();
         audio_resume_all();
     }
+}
+
+function show_powerup_notice(_notice) {
+    powerupNotice = _notice;
+    powerupNoticeReadyAt = 0;
+    isPaused = true;
+    audio_pause_all();
+}
+
+/// Mantém a câmera ativa para desenhar a cena congelada e a janela.
+function freeze_for_powerup_notice(_camera) {
+    var _game = id;
+    with (all) {
+        if (id != _game && id != _camera) instance_deactivate_object(id);
+    }
+    powerupNoticeReadyAt = current_time + 1500;
+}
+
+function close_powerup_notice() {
+    powerupNotice = undefined;
+    isPaused = false;
+    // Enter também é a tecla de tiro.
+    inputKeys.pad2.fully_press();
+    instance_activate_all();
+    audio_resume_all();
 }
 
 /// Cria e abre o menu de pausa com as opções disponíveis para o jogador.

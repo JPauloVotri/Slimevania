@@ -1,6 +1,12 @@
 #macro KEY_STUTTER_DELAY 20
 #macro KEY_STUTTER_INTERVAL 10
 
+if (!is_undefined(powerupNotice)) {
+    if (powerupNoticeReadyAt > 0 && current_time >= powerupNoticeReadyAt
+            && keyboard_check_pressed(vk_enter)) close_powerup_notice();
+    exit;
+}
+
 if (deathPlayer != noone) {
     // Na própria sala inicial, espera a reativação sem depender de um Room Start.
     if (respawnPending && room == room_0_0) finish_respawn();
