@@ -307,7 +307,9 @@ function RoomManager() constructor {
 
     /// Cria no mapa uma tile para cada sala do jogo.
     map_rooms = function() {
-        for (var _room = real(room_first); _room <= real(room_last); _room++) {
+        for (var _room = room_first; _room != -1; _room = room_next(_room)) {
+            if (_room == room_menu) continue;
+
             var _position = get_room_position(_room);
             var _isHidden = array_contains(hiddenRooms, _room);
             var _tile = new MapTile(false, _isHidden, MAP_ZONE.BLUE);

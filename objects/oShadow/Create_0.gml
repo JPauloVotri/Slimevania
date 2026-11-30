@@ -1,5 +1,7 @@
 event_inherited();
 
+scriptedCutscene = false;
+
 GRAVITY = 0;
 JUMP_SPEED = 0;
 MAX_FALL_SPEED = 0;
@@ -89,14 +91,6 @@ stateMachine = new StateMachine();
         }
     }
 
-    /** Inicia o estado "ON_AIR" da sombra
-     * @self Asset.GMObject.oShadow
-     */
-    var on_air_create = function() {
-        onAirInitialXDirection = sign(velocity.x);
-        onAirDirectionChanged = false;
-    }
-
     /** Atualiza o estado "ON_AIR" da sombra
      * @self Asset.GMObject.oShadow
      */
@@ -122,16 +116,11 @@ stateMachine = new StateMachine();
             return;
         }
 
-        if (_dir != onAirInitialXDirection) {
-            onAirDirectionChanged = true;
-        }
-
         if (_dir == 0) {
             _dir = sign(velocity.x);
         }
 
-        var _speedMultiplier = onAirDirectionChanged ? .5 : 1;
-        velocity.x = _dir * MOVEMENT_SPEED * _speedMultiplier;
+        velocity.x = _dir * MOVEMENT_SPEED;
     }
 
     /** Inicia o estado "DASHING" da sombra
@@ -209,7 +198,6 @@ stateMachine = new StateMachine();
         .set_update(walking_update);
 
     var onAirState = new State(PLAYER_STATES.ON_AIR)
-        .set_create(on_air_create)
         .set_update(on_air_update);
 
     var dashingState = new State(PLAYER_STATES.DASHING)

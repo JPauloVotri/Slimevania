@@ -18,6 +18,206 @@ miniMapDraw = new MapDraw(roomManager.map, _minimapPosition, 5, 5);
 menuMapDraw = new MapDraw(roomManager.map, _menuMapPosition, _menuMapSize.x, _menuMapSize.y);
 menuMapCenter = new Vector2(0, 0);
 isPaused = false;
+startRoomRevealDuration = 0;
+if (room == room_0_0 && variable_global_exists("startRoomRevealDuration")) {
+    startRoomRevealDuration = global.startRoomRevealDuration;
+    global.startRoomRevealDuration = 0;
+}
+startRoomRevealRemaining = startRoomRevealDuration;
+introPending = startRoomRevealDuration > 0;
+introShadow = noone;
+introTime = 0;
+gunScenePlayed = false;
+gunSceneShadow = noone;
+gunSceneTime = 0;
+gunSceneShots = 0;
+demoEnding = false;
+demoShadow = noone;
+demoJumpTime = 0;
+demoPlayerGround = undefined;
+demoFade = 0;
+demoSelection = 0;
+demoButtons = ["Recomeçar", "Sair"];
+
+function prepare_demo_ending() {
+    demoEnding = true;
+    if (deathPlayer != noone) {
+        // Um tiro já em voo ainda pode derrotar o boss no mesmo frame.
+        deathPlayer = noone;
+        audio_resume_all();
+    }
+    with (oPlayer) {
+        isDying = false;
+        start_cutscene();
+        actorManager.healActor(hits);
+        if (!set_size_level(0)) {
+            // Dá espaço para recuperar o tamanho se o jogador estiver encostado na arena.
+            x = room_width * .5;
+            y = 288;
+            set_size_level(0);
+        }
+        sprite_index = ANIM_SPRITES.idle[sizeLevel];
+        image_speed = 1;
+        shotsOnLevel = 0;
+        shotFrame = -1;
+        velocity.rewrite(0, 0);
+        velocityReminder.rewrite(0, 0);
+    }
+}
+
+function start_demo_celebration() {
+    // A abertura na parede direita fica acima do primeiro degrau da arena.
+    demoShadow = instance_create_layer(room_width - 17, 296, "Game", oShadow);
+    demoShadow.scriptedCutscene = true;
+    demoShadow.image_xscale = -1;
+    var _direction = sign(demoShadow.x - oPlayer.x);
+    if (_direction != 0) {
+        oPlayer.facing = _direction;
+        oPlayer.image_xscale = _direction;
+    }
+}
+
+function demo_button_bounds(_index) {
+    var _cx = floor(display_get_gui_width() * .5);
+    var _top = floor(display_get_gui_height() * .5) + 24 + _index * 28;
+    return [_cx - 58, _top, _cx + 58, _top + 22];
+}
+
+function update_demo_ending() {
+    musicManager.update();
+    if (demoFade >= 1) {
+        var _clicked = false;
+        if (inputKeys.uiUp.check_pressed() || inputKeys.uiDown.check_pressed()) {
+            demoSelection = 1 - demoSelection;
+            sfx(sndMenuMove, .4, 0);
+        }
+        var _mx = device_mouse_x_to_gui(0);
+        var _my = device_mouse_y_to_gui(0);
+        for (var _i = 0; _i < array_length(demoButtons); _i++) {
+            var _bounds = demo_button_bounds(_i);
+            if (mouse_check_button_pressed(mb_left)
+                    && point_in_rectangle(_mx, _my, _bounds[0], _bounds[1], _bounds[2], _bounds[3])) {
+                demoSelection = _i;
+                _clicked = true;
+            }
+        }
+        if (_clicked || inputKeys.confirm.check_pressed() || keyboard_check_pressed(vk_space)) {
+            if (demoSelection == 0) {
+                audio_stop_all();
+                game_restart();
+            } else {
+                game_end();
+            }
+        }
+        return;
+    }
+
+    if (is_undefined(demoPlayerGround)) {
+        with (oPlayer) {
+            // Desce das plataformas para que os dois se encontrem no piso da arena.
+            velocity.x = 2 * sign(clamp(x, 102, 530) - x);
+            if (on_solid() && velocity.y >= 0) {
+                collide_y();
+                if (instance_place(x, y + 1, oOneWayBlock) != noone
+                        && !place_meeting(x, y + 2, oBlock)) y += 2;
+            }
+            velocity.y = min(velocity.y + GRAVITY, MAX_FALL_SPEED);
+            move(velocity);
+            if (y >= 311 && x >= 101 && x <= 531 && on_solid()) {
+                other.demoPlayerGround = y;
+                velocity.rewrite(0, 0);
+            }
+        }
+    }
+    if (demoShadow == noone) return;
+
+    var _dt = min(delta_time / 1000000, .1);
+    var _targetX = clamp(oPlayer.x, 102, 530) + 26;
+    if (demoJumpTime == 0 && (demoShadow.x > _targetX || is_undefined(demoPlayerGround))) {
+        with (demoShadow) {
+            var _oldX = x;
+            x = max(_targetX, x - 116 * _dt);
+            sprite_index = x < _oldX ? sWalkingShadow : sIdleShadow;
+            y = lerp(296, 312, clamp((566 - x) / 18, 0, 1));
+        }
+        return;
+    }
+
+    var _period = .48;
+    var _playerStartsAt = 3 * _period;
+    var _previous = demoJumpTime;
+    demoJumpTime += _dt;
+    if (_previous == 0 || floor(_previous / _period) < floor(demoJumpTime / _period)) {
+        sfx(sndJump, .55);
+    }
+    demoShadow.sprite_index = sIdleShadow;
+    demoShadow.y = 312 - 22 * sin(pi * ((demoJumpTime mod _period) / _period));
+
+    if (demoJumpTime >= _playerStartsAt) {
+        var _playerTime = demoJumpTime - _playerStartsAt;
+        var _phase = (_playerTime mod _period) / _period;
+        if (_previous < _playerStartsAt || floor((_previous - _playerStartsAt) / _period) < floor(_playerTime / _period)) {
+            sfx(sndJump, .7);
+        }
+        oPlayer.y = demoPlayerGround - 25 * sin(pi * _phase);
+        oPlayer.play_animation(_phase < .5 ? "jump" : "fall");
+        oPlayer.image_index = min(oPlayer.image_number - 1, floor((_phase * 2 mod 1) * oPlayer.image_number));
+        demoFade = min(1, _playerTime / 3);
+    }
+}
+
+function update_gun_scene() {
+    var _dt = delta_time / 1000000;
+    gunSceneTime += _dt;
+
+    // Dois ciclos completos da animação, com o disparo no quadro 4.
+    var _windup = .65;
+    if (gunSceneTime < _windup) return;
+
+    var _animationSpeed = sprite_get_speed(sShootingShadow);
+    var _shotDuration = sprite_get_number(sShootingShadow) / _animationSpeed;
+    var _shotInterval = _shotDuration + .12;
+    var _releaseTime = 4 / _animationSpeed;
+    while (gunSceneShots < 2 && gunSceneTime >= _windup + gunSceneShots * _shotInterval + _releaseTime) {
+        var _shot = instance_create_layer(gunSceneShadow.x + 6, gunSceneShadow.y + 11, "Game", oProjectile);
+        _shot.sprite_index = sProjectileShadow;
+        _shot.launch(new Vector2(1, 0));
+        sfx_at(sndShoot, _shot.x, _shot.y, .7, .08);
+        gunSceneShots++;
+    }
+
+    var _shrinkAt = _windup + _shotInterval + _shotDuration;
+    var _walkAt = _shrinkAt + .25;
+    with (gunSceneShadow) {
+        if (other.gunSceneTime < _shrinkAt) {
+            sprite_index = sShootingShadow;
+            image_speed = 0;
+            image_index = min(image_number - 1,
+                floor(((other.gunSceneTime - _windup) mod _shotInterval) * _animationSpeed));
+            exit;
+        }
+
+        if (mask_index != sIdleMediumShadow) {
+            mask_index = sIdleMediumShadow;
+            sprite_index = sIdleMediumShadow;
+            image_index = 0;
+            image_speed = 1;
+            sfx(sndShrink, .45);
+        }
+
+        if (other.gunSceneTime >= _walkAt) {
+            // O vão no chão vai de x=576 a x=592. A Sombra cai pelo centro.
+            x = min(584, x + 54 * _dt);
+            if (x == 584) {
+                sprite_index = sIdleMediumShadow;
+                velocity.y += 420 * _dt;
+                y += velocity.y * _dt;
+            } else {
+                sprite_index = sWalkingMediumShadow;
+            }
+        }
+    }
+}
 powerupNotice = undefined;
 powerupNoticeReadyAt = 0;
 pauseBackground = noone;

@@ -12,7 +12,7 @@ respawnY = y;
 isDying = false;
 actorManager = new ActorManager(self, {
     can_take_damage: function(_player) {
-        return !_player.isDying && is_undefined(oGame.powerupNotice)
+        return !_player.isDying && !oGame.demoEnding && is_undefined(oGame.powerupNotice)
             && _player.stateMachine.state.name != PLAYER_STATES.DASHING;
     },
     on_hit: function(_player) {
@@ -623,9 +623,10 @@ keys = { };
 #endregion
 
 #region Funções do player
-	/// Regenera vida e recupera um nível de massa na água normal.
+	/// Recupera massa em ambos os tipos de água e regenera vida na água normal.
 	function handle_water_regen() {
-	    if (!place_meeting(x, y, oWater)) {
+	    var _normalWater = place_meeting(x, y, oWater);
+	    if (!_normalWater && !place_meeting(x, y, oStrangeWater)) {
 	        waterHealTimer = 0;
 	        return;
 	    }
@@ -634,8 +635,10 @@ keys = { };
 
 	    if (waterHealTimer >= WATER_HEAL_INTERVAL) {
 	        waterHealTimer = 0;
-	        if (hits > 0) sfx(sndHeal, .4, .15);
-	        actorManager.healActor(1);
+	        if (_normalWater) {
+	            if (hits > 0) sfx(sndHeal, .4, .15);
+	            actorManager.healActor(1);
+	        }
 	        grow();
 	    }
 	}

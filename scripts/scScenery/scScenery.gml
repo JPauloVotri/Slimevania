@@ -112,6 +112,13 @@ function scenery_room_seed() {
     return _hash;
 }
 
+/// Retorna um valor estável em [0, 1) para cada posição e escolha decorativa.
+function scenery_decor_random(_roomSeed, _x, _y, _choice) {
+    var _value = _roomSeed * 127.1 + _x * 311.7 + _y * 74.7 + _choice * 269.5;
+    var _sample = sin(_value) * 43758.5453;
+    return _sample - floor(_sample);
+}
+
 /// Preenche um retângulo repetindo o sprite, alinhado à grade que começa em (_xo, _yo).
 /// @param {Asset.GMSprite} _sprite
 /// @param {Real} _subimg

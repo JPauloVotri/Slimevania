@@ -1,4 +1,5 @@
-if (isDying) exit;
+if (isDying || oGame.demoEnding || oGame.startRoomRevealRemaining > 0
+        || oGame.introShadow != noone || oGame.gunSceneShadow != noone) exit;
 
 #region Inputs
     var _keys = oGame.inputKeys;

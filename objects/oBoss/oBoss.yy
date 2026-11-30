@@ -40,6 +40,9 @@
     "name":"sIdleBoss",
     "path":"sprites/sIdleBoss/sIdleBoss.yy",
   },
-  "spriteMaskId":{"name":"sIdleBoss","path":"sprites/sIdleBoss/sIdleBoss.yy",},
+  "spriteMaskId":{
+    "name":"sIdleBoss",
+    "path":"sprites/sIdleBoss/sIdleBoss.yy",
+  },
   "visible":true,
 }

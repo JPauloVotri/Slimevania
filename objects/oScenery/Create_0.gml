@@ -64,7 +64,8 @@ function build_terrain() {
     var _theme = theme;
     var _tile = TILE;
     var _glows = [];
-    random_set_seed(scenery_room_seed() * 3 + 17);
+    var _roomSeed = scenery_room_seed();
+    var _decorKinds = [0, 0, 1, 1, 2, 3, 4, 4, 5, 6, 7];
 
     // 1. Preenchimento de pedra.
     with (oBlock) {
@@ -90,10 +91,15 @@ function build_terrain() {
                 draw_sprite_part(sSceneTop, _theme, 0, 0, _w, 10, _cx, _y1 - 3);
 
                 // Decoração só onde cabe um tile inteiro livre acima.
-                if (_w == _tile && random(1) < .32 && !other.scenery_solid(_cx, _y1 - 16, _cr, _y1 - 1)) {
-                    var _kind = choose(0, 0, 1, 1, 2, 3, 4, 4, 5, 6, 7);
+                if (_w == _tile && scenery_decor_random(_roomSeed, _cx, _y1, 0) < .32
+                        && !other.scenery_solid(_cx, _y1 - 16, _cr, _y1 - 1)) {
+                    var _kind = _decorKinds[floor(scenery_decor_random(_roomSeed, _cx, _y1, 1)
+                        * array_length(_decorKinds))];
                     draw_sprite(sSceneDecor, _theme * 8 + _kind, _cx, _y1 - 15);
-                    if (_kind == 4 || _kind == 5) array_push(_glows, [_cx + 8, _y1 - 7, random(pi * 2)]);
+                    if (_kind == 4 || _kind == 5) {
+                        var _phase = scenery_decor_random(_roomSeed, _cx, _y1, 2) * pi * 2;
+                        array_push(_glows, [_cx + 8, _y1 - 7, _phase]);
+                    }
                 }
             }
 
@@ -145,7 +151,6 @@ function build_terrain() {
 
     surface_reset_target();
     glows = _glows;
-    randomize();
     terrainDirty = false;
 }
 

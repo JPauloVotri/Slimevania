@@ -88,6 +88,7 @@ function boss_update_reaction(_threats, _grounded, _dt) {
         pendingThreat = _urgent;
         var _fast = bossPosture == BOSS_POSTURE.FOCUS;
         reactionTime = _fast ? random_range(.035, .065) : random_range(.185, .275);
+        if (_urgent.kind == BOSS_ATTACK.SHOT) reactionTime += .08;
         boss_log("REACTION_STARTED " + string(_urgent.kind) + " " + string(reactionTime));
         return;
     }

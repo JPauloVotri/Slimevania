@@ -1,1 +1,4 @@
-if (isDying) instance_destroy();
+if (isDying) {
+    oGame.start_demo_celebration();
+    instance_destroy();
+}

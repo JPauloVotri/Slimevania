@@ -54,6 +54,17 @@ function MusicManager() constructor {
         current = _track;
     }
 
+    /// Silencia a trilha também durante um crossfade.
+    static stop = function() {
+        if (voice >= 0) audio_stop_sound(voice);
+        for (var _i = 0; _i < array_length(fading); _i++) {
+            audio_stop_sound(fading[_i]);
+        }
+        voice = -1;
+        current = undefined;
+        fading = [];
+    }
+
     /// Deve ser chamado todo Step pelo controlador do jogo.
     static update = function() {
         play(desired_track());

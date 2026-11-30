@@ -37,6 +37,9 @@
     "name":"sIdleShadow",
     "path":"sprites/sIdleShadow/sIdleShadow.yy",
   },
-  "spriteMaskId":null,
+  "spriteMaskId":{
+    "name":"sIdleShadow",
+    "path":"sprites/sIdleShadow/sIdleShadow.yy",
+  },
   "visible":true,
 }

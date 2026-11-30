@@ -19,8 +19,8 @@ automaticCommands = true;
 commands = {};
 debugBoss = false;
 actorManager = new ActorManager(self, {
-    max_life: 40,
-    initial_life: 40,
+    max_life: 20,
+    initial_life: 20,
     can_take_damage: function(_boss) { return !_boss.isDying; },
     on_death: function(_boss) { _boss.begin_death(); }
 });
@@ -128,6 +128,7 @@ function begin_death() {
     with (oProjectileBoss) instance_destroy();
     oGame.roomManager.register_destroyed_instance(room, object_index, xstart, ystart);
     audio_play_sound(sndBossDefeated, 0, false);
+    oGame.prepare_demo_ending();
     image_blend = c_white;
     sprite_index = sDyingBoss;
     image_index = 0;
